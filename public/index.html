@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>污水处理活性污泥模拟系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>污水处理活性污泥模拟系统</h1>
+            <p>基于简化ASM1模型的实时仿真 - 工程化版本</p>
+            <div class="server-info">
+                <span id="instanceBadge" class="badge badge-info">单实例模式</span>
+                <span id="healthStatus" class="badge badge-success">● 健康</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="canvas-section">
+                    <canvas id="simulationCanvas" width="900" height="500"></canvas>
+                    <div class="legend">
+                        <span class="legend-item"><span class="legend-color" style="background:#4CAF50"></span>异养菌</span>
+                        <span class="legend-item"><span class="legend-color" style="background:#8BC34A"></span>硝化菌</span>
+                        <span class="legend-item"><span class="legend-color" style="background:#9C27B0"></span>丝状菌</span>
+                        <span class="legend-item"><span class="legend-color" style="background:#2196F3"></span>水流</span>
+                        <span class="legend-item"><span class="legend-color" style="background:#FF9800"></span>气泡</span>
+                        <span class="legend-item"><span class="legend-color" style="background:#f44336"></span>底物(COD)</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h2>实时水质仪表盘</h2>
+                    <div class="gauges-container">
+                        <div class="gauge-wrapper">
+                            <canvas id="codGauge" width="160" height="160"></canvas>
+                            <div class="gauge-label">COD去除率</div>
+                        </div>
+                        <div class="gauge-wrapper">
+                            <canvas id="nh3Gauge" width="160" height="160"></canvas>
+                            <div class="gauge-label">氨氮去除率</div>
+                        </div>
+                        <div class="gauge-wrapper">
+                            <canvas id="doGauge" width="160" height="160"></canvas>
+                            <div class="gauge-label">溶解氧</div>
+                        </div>
+                        <div class="gauge-wrapper">
+                            <canvas id="sviGauge" width="160" height="160"></canvas>
+                            <div class="gauge-label">SVI</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="trend-section">
+                    <div class="trend-header">
+                        <h2>历史趋势对比</h2>
+                        <div class="trend-controls">
+                            <button class="btn btn-small active" data-metric="cod_removal">COD去除率</button>
+                            <button class="btn btn-small" data-metric="nh3_removal">氨氮去除率</button>
+                            <button class="btn btn-small" data-metric="mlss">MLSS</button>
+                            <button class="btn btn-small" data-metric="svi">SVI</button>
+                            <button class="btn btn-small" data-metric="do_concentration">DO</button>
+                        </div>
+                    </div>
+                    <canvas id="trendChart" width="700" height="200"></canvas>
+                    <div class="trend-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">当前值</span>
+                            <span id="trendCurrent" class="stat-value">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">平均值</span>
+                            <span id="trendAverage" class="stat-value">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最大值</span>
+                            <span id="trendMax" class="stat-value">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">最小值</span>
+                            <span id="trendMin" class="stat-value">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">变化趋势</span>
+                            <span id="trendDirection" class="stat-value">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h2>运行参数</h2>
+                
+                <div class="control-group">
+                    <label>回流比: <span id="refluxValue">0.50</span></label>
+                    <input type="range" id="refluxRatio" min="0.1" max="1.5" step="0.05" value="0.5">
+                </div>
+
+                <div class="control-group">
+                    <label>曝气量: <span id="aerationValue">2.00</span> m³/h</label>
+                    <input type="range" id="aerationRate" min="0.5" max="5.0" step="0.1" value="2.0">
+                </div>
+
+                <div class="control-group">
+                    <label>进水COD: <span id="influentCodValue">300</span> mg/L</label>
+                    <input type="range" id="influentCod" min="100" max="600" step="10" value="300">
+                </div>
+
+                <div class="control-group">
+                    <label>进水氨氮: <span id="influentNh3Value">30</span> mg/L</label>
+                    <input type="range" id="influentNh3" min="10" max="80" step="1" value="30">
+                </div>
+
+                <div class="control-group">
+                    <label>温度: <span id="temperatureValue">20</span> °C</label>
+                    <input type="range" id="temperature" min="5" max="35" step="1" value="20">
+                </div>
+
+                <div class="button-group">
+                    <button id="startBtn" class="btn btn-primary">开始模拟</button>
+                    <button id="pauseBtn" class="btn btn-secondary">暂停</button>
+                    <button id="resetBtn" class="btn btn-warning">重置</button>
+                    <button id="saveBtn" class="btn btn-success">保存快照</button>
+                </div>
+
+                <h2>实时水质</h2>
+                <div class="data-grid">
+                    <div class="data-item">
+                        <span class="data-label">出水COD</span>
+                        <span class="data-value" id="effluentCod">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">COD去除率</span>
+                        <span class="data-value" id="codRemoval">0</span>
+                        <span class="data-unit">%</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">出水氨氮</span>
+                        <span class="data-value" id="effluentNh3">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">氨氮去除率</span>
+                        <span class="data-value" id="nh3Removal">0</span>
+                        <span class="data-unit">%</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">MLSS</span>
+                        <span class="data-value" id="mlss">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">DO</span>
+                        <span class="data-value" id="do">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                </div>
+
+                <h2>工艺诊断参数</h2>
+                <div class="data-grid">
+                    <div class="data-item">
+                        <span class="data-label">污泥龄(SRT)</span>
+                        <span class="data-value" id="srt">0</span>
+                        <span class="data-unit">天</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">SVI</span>
+                        <span class="data-value" id="svi">0</span>
+                        <span class="data-unit">mL/g</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">异养菌(X_H)</span>
+                        <span class="data-value" id="xH">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">硝化菌(X_A)</span>
+                        <span class="data-value" id="xA">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">丝状菌(X_F)</span>
+                        <span class="data-value" id="xF">0</span>
+                        <span class="data-unit">mg/L</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">F/M比</span>
+                        <span class="data-value" id="fmRatio">0</span>
+                        <span class="data-unit">d⁻¹</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">温度</span>
+                        <span class="data-value" id="tempDisplay">20</span>
+                        <span class="data-unit">°C</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">异养菌活性</span>
+                        <span class="data-value" id="tempFactorH">1.00</span>
+                        <span class="data-unit">×</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">硝化菌活性</span>
+                        <span class="data-value" id="tempFactorA">1.00</span>
+                        <span class="data-unit">×</span>
+                    </div>
+                </div>
+
+                <h2>自动诊断</h2>
+                <div id="diagnosticsPanel" class="diagnostics-panel">
+                    <div id="healthScoreDisplay" class="health-score">
+                        <div class="score-value" id="healthScore">-</div>
+                        <div class="score-label">健康评分</div>
+                    </div>
+                    <div id="diagnosticsContent" class="diagnostics-content">
+                        <p class="no-data">点击"保存快照"后自动生成诊断报告</p>
+                    </div>
+                    <button id="refreshDiagnostics" class="btn btn-small btn-info">刷新诊断</button>
+                </div>
+
+                <h2>历史记录</h2>
+                <div class="history-section">
+                    <canvas id="historyChart" width="350" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="statusMessage" class="status-message"></div>
+    </div>
+
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
